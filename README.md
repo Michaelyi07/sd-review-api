@@ -1,5 +1,7 @@
 # sd-review — Supply-demand review & publish API (tag_link only after approval)
 
+Delivery repository: https://github.com/Michaelyi07/sd-review-api (public, anonymously retrievable).
+
 FastAPI + SQLAlchemy 2 + Alembic + PostgreSQL 16 backend for the member space
 platform's supply-demand hall: AI-extracted entries go through a human review
 gate before anything is published.
@@ -11,8 +13,8 @@ gate before anything is published.
 - `POST /api/sd/items/{id}/review` `{action, fields, visibility, reason}`:
   - `approve`: validates dictionary values (demand_type / visibility), sets
     status=published, writes `published_at` and `valid_until` (= +60 days),
-    writes tag_link records via the S2-TAX stub inside the approve transaction
-    only (untouched fields `source=ai` with AI confidence, reviewer-edited
+    writes tag_link records via the S2-TAX stub only on approve, after the item
+    row commit (untouched fields `source=ai` with AI confidence, reviewer-edited
     fields `source=human` confidence 1.0, `review_status=confirmed`).
   - `reject`: reason required (missing/blank → 422 before any state change),
     returns the item to draft, notifies the publisher (stub).
@@ -40,7 +42,7 @@ src/sd_review/
   models.py       SdItem / AuditLog (unified 7 convention columns)
   stubs.py        S2-TAX / notification / queue-writeback stubs (injectable)
 migrations/       Alembic 0001 (sd_item, audit_log)
-tests/            29 tests on real PostgreSQL 16 (no SQLite, no create_all)
+tests/            32 tests on real PostgreSQL 16 (no SQLite, no create_all)
 ```
 
 ## Run & test

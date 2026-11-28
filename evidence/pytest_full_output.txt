@@ -40,4 +40,4 @@ tests/test_tag_link.py::test_approve_writes_taglink_with_source_and_confidence P
 tests/test_tag_link.py::test_reviewer_edited_field_gets_human_source PASSED [ 96%]
 tests/test_tag_link.py::test_reject_writes_no_taglink PASSED             [100%]
 
-============================= 32 passed in 16.00s =============================
+============================= 32 passed in 17.79s =============================

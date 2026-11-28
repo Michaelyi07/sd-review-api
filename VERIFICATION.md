@@ -54,4 +54,4 @@ another ticket removed.
 | Removed the public-endpoint visibility filter | `tests/test_queue_publish.py::test_ai_extract_not_public_before_approve` |
 
 Each mutation was applied, the targeted test failed, then the change was
-reverted and the full suite re-run green (29 passed).
+reverted and the full suite re-run green (32 passed).

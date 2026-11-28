@@ -6,7 +6,9 @@ import datetime as dt
 from fastapi import FastAPI, Header, HTTPException, Query
 from pydantic import BaseModel
 
-from . import config, stubs
+import sqlalchemy
+
+from . import stubs
 from .db import make_session_factory
 from .models import SdItem
 from .schemas import ReviewRequest
@@ -43,7 +45,7 @@ def build_app():
         try:
             rows = session.query(SdItem).filter(
                 SdItem.status == "pending_review", SdItem.deleted_at.is_(None),
-                SdItem.site_id == (site_id or config.DEFAULT_SITE_ID),
+                SdItem.site_id == site_id if site_id else sqlalchemy.true(),
             ).order_by(SdItem.submitted_at.asc()).all()
             return {
                 "items": [

@@ -141,6 +141,14 @@ def review_item(
 
     if action == "approve":
         diff = compute_diff(item.ai_extract, final_fields)
+        # 元数据完整性校验先于任何状态变更（防「已发布却 422」）
+        meta_conf = item.ai_extract.get("_confidences") or {}
+        meta_evidence = item.ai_extract.get("_evidence_spans") or {}
+        for key in item.ai_extract:
+            if key.startswith("_") or final_fields.get(key) is None:
+                continue
+            if key not in meta_conf or key not in meta_evidence:
+                raise ValueError(f"ai_extract field {key!r} lacks _confidences/_evidence_spans metadata")
         item.final_fields = final_fields
         item.status = "published"
         item.visibility = target_visibility
@@ -150,26 +158,18 @@ def review_item(
 
         # S2-TAX 写 tag_link（仅在 approve 之后）：未改字段 source=ai（AI 置信度+抽取依据片段），
         # 修改字段 source=human（置信度 1.0，依据=审核意见）
-        meta_conf = item.ai_extract.get("_confidences") or {}
-        meta_evidence = item.ai_extract.get("_evidence_spans") or {}
         for key in item.ai_extract:
             if key.startswith("_"):
                 continue  # 元数据键不是抽取字段
             value = final_fields.get(key)
             if value is None:
                 continue  # 删除型修改：字段被删除，无值可写 tag_link（diff 已记录）
-            if source_is_human := key in diff["changed_fields"]:
-                confidence, evidence_span = 1.0, (reason or "reviewer edit")
+            if key in diff["changed_fields"]:
+                source, confidence, evidence_span = "human", 1.0, (reason or "reviewer edit")
             else:
-                if key not in meta_conf or key not in meta_evidence:
-                    raise ValueError(
-                        f"ai_extract field {key!r} lacks _confidences/_evidence_spans metadata"
-                    )
-                confidence = float(meta_conf[key])
-                evidence_span = str(meta_evidence[key])
+                source, confidence, evidence_span = "ai", float(meta_conf[key]), str(meta_evidence[key])
             stubs.s2_tax_write_tag_link(
-                item.id, key, str(value),
-                source="human" if source_is_human else "ai",
+                item.id, key, str(value), source=source,
                 confidence=confidence, evidence_span=evidence_span, review_status="confirmed",
             )
         # 回写复核队列（桩）
