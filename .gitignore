@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+node_modules/
+evidence/precheck_result_*.json
+evidence/submit_*.py
+evidence/solution_text.txt
+*.egg-info/
