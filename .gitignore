@@ -6,3 +6,7 @@ evidence/precheck_result_*.json
 evidence/submit_*.py
 evidence/solution_text.txt
 *.egg-info/
+evidence/submit_*.py
+evidence/solution_text.txt
+evidence/submit_*.py
+evidence/solution_text.txt
