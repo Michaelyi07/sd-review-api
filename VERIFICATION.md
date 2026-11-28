@@ -22,6 +22,16 @@ database, drops/recreates the public schema and executes `alembic upgrade head`
 in-process — the migration file is the only schema source (no `create_all`, no
 SQLite anywhere).
 
+Independent-review fixes (round 1, all landed in commit da6fb87):
+requirements.txt added; sensitive guard now evaluates the FINAL demand_type
+(bypass via field edit blocked, regression test added); tag_link confidence and
+evidence spans come from the AI-extraction metadata (_confidences/_evidence_spans,
+never fabricated, missing metadata raises); public item endpoint enforces
+visibility (staff_only requires a staff role, member -> 403); request_changes
+comment required (422); deleted fields count as modifications in the diff;
+audit rows carry reason_text alongside the digest; stub/migration residue from
+another ticket removed.
+
 ## Acceptance criteria mapping
 
 | AC (ticket) | Tests |
@@ -39,6 +49,9 @@ SQLite anywhere).
 | Removed the sensitive-type visibility guard | `tests/test_sensitive_guard.py::test_member_manager_cannot_widen_sensitive_to_all_members` |
 | Removed the reject-reason requirement | `tests/test_reject_reason.py::test_reject_missing_reason_422` |
 | Wrote tag_link on reject as well (broke approve-only) | `tests/test_tag_link.py::test_reject_writes_no_taglink` |
+| Sensitive guard reverted to the stale demand_type (bypass via fields) | `tests/test_sensitive_guard.py::test_sensitive_bypass_via_field_edit_blocked` |
+| Diff ignored deleted fields | `tests/test_diff_writeback.py::test_deleted_field_counts_as_modification` |
+| Removed the public-endpoint visibility filter | `tests/test_queue_publish.py::test_ai_extract_not_public_before_approve` |
 
 Each mutation was applied, the targeted test failed, then the change was
 reverted and the full suite re-run green (29 passed).
