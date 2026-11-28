@@ -35,9 +35,14 @@ def test_ai_extract_not_public_before_approve(client, session):
     # approve then check public view
     client.post(f"/api/sd/items/{item.id}/review",
                 json={"action": "approve", "fields": dict(item.ai_extract)})
-    r2 = client.get(f"/api/sd/items/{item.id}")
-    assert r2.status_code == 200
-    body = r2.json()
+    # staff_only 条目：member 角色被拒（可见范围过滤），staff 可见
+    r_member = client.get(f"/api/sd/items/{item.id}",
+                          headers={"x-actor-id": "mem-demo-1", "x-actor-role": "member"})
+    assert r_member.status_code == 403, "staff_only item hidden from members"
+    r_staff = client.get(f"/api/sd/items/{item.id}",
+                         headers={"x-actor-id": "mgr-demo-1", "x-actor-role": "member_manager"})
+    assert r_staff.status_code == 200
+    body = r_staff.json()
     assert "ai_extract" not in body, "published public view must not expose ai_extract"
     assert body["status"] == "published"
 

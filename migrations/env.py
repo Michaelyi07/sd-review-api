@@ -20,7 +20,7 @@ def get_url() -> str:
     if not url:
         raise RuntimeError(
             "SD_REVIEW_DATABASE_URL is not set "
-            "(example: postgresql+psycopg2://<user>:<password>@<db-host>:5432/identity_link)"
+            "(example: postgresql+psycopg2://<user>:<password>@<db-host>:5432/sd_review)"
         )
     return url
 

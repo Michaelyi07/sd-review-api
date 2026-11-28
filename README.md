@@ -48,7 +48,6 @@ tests/            29 tests on real PostgreSQL 16 (no SQLite, no create_all)
 ```bash
 pip install -r requirements.txt
 export SD_REVIEW_DATABASE_URL="postgresql+psycopg2://<user>:<password>@<db-host>:5432/sd_review"
-export SD_REVIEW_TOKEN_SECRET="change-me"
 alembic upgrade head
 uvicorn sd_review.api:build_app --factory --host 0.0.0.0 --port 8000
 ```
@@ -74,6 +73,15 @@ Actor/role headers: `x-actor-id`, `x-actor-role` (`ops_director` |
 | S2-TAX tag_link write | `stubs.s2_tax_write_tag_link` | Replace with the real S2-TAX tag_link API; signature is the contract |
 | Publisher notification | `stubs.notify_publisher` | Replace with the real notification service |
 | Review-queue writeback | `stubs.queue_writeback` | Replace with the real queue store write; tests inject mocks to assert call counts |
+
+Stack note (platform conventions): pgvector and Redis are part of the platform's
+stack agreement; this ticket has no vector-search or cache requirement —
+candidate duplicates arrive as precomputed JSONB from the upstream matching
+ticket and are passed through, so neither is used here.
+
+tag_link write semantics: tag_link records are written only on `approve`, after
+the item row has been committed (stub store; the real S2-TAX call replaces it
+at the same point).
 
 Fictional data only (示例供需条目, actor-demo-0001, pub-demo-0001); no client
 name; no real personal or enterprise information; env-only configuration.

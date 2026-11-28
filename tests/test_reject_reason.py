@@ -61,3 +61,13 @@ def test_request_changes_returns_with_comment(client, session):
     session.expire_all()
     session.refresh(item)
     assert item.status == "changes_requested"
+
+
+def test_request_changes_without_comment_422(client, session):
+    """订单原文「request_changes 退回并附修改意见」——意见必填。"""
+    item = make_item(session)
+    r = client.post(f"/api/sd/items/{item.id}/review", json={"action": "request_changes"})
+    assert r.status_code == 422
+    session.expire_all()
+    session.refresh(item)
+    assert item.status == "pending_review"

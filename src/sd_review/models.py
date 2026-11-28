@@ -57,4 +57,5 @@ class AuditLog(TimestampMixin, OrgSiteMixin, Base):
     before_status: Mapped[str] = mapped_column(String(32), nullable=False)
     after_status: Mapped[str] = mapped_column(String(32), nullable=False)
     reason_digest: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    reason_text: Mapped[str] = mapped_column(Text, nullable=False, default="")
     diff_snapshot: Mapped[dict] = mapped_column(JSONB, nullable=False, default=dict)

@@ -36,7 +36,10 @@ def compute_diff(ai_extract: dict, final_fields: dict) -> dict:
     """AI 抽取结果 vs 最终字段差异：修改字段数、修改比例（2 位小数）、修改字段清单（按 AI 抽取键的工单顺序）。
     `_` 前缀键（如 _confidence）是元数据，不参与 diff。"""
     real_keys = [k for k in ai_extract if not k.startswith("_")]
-    changed = [k for k in real_keys if k in final_fields and final_fields[k] != ai_extract[k]]
+    changed = [
+        k for k in real_keys
+        if k not in final_fields or final_fields[k] != ai_extract[k]
+    ]
     modified_count = len(changed)
     total = len(real_keys)
     ratio = round(modified_count / total, DIFF_RATIO_DECIMALS) if total else 0.0
@@ -80,6 +83,7 @@ def make_audit_writer(session: Session):
                 actor=actor,
                 before_status=before_status,
                 after_status=after_status,
+                reason_text=reason or "",
                 reason_digest=digest,
                 diff_snapshot=diff or {},
                 created_by=actor,
@@ -122,8 +126,9 @@ def review_item(
     final_fields = dict(fields) if fields is not None else dict(item.ai_extract)
     target_visibility = visibility or item.visibility
 
-    # 敏感类守卫（服务层，非 UI）：强制 staff_only，仅运营主管可改
-    if is_sensitive(item.demand_type):
+    # 敏感类守卫（服务层，非 UI）：按「最终 demand_type」判定（fields 可改类型，防绕过）
+    effective_demand_type = final_fields.get("demand_type", item.demand_type)
+    if is_sensitive(effective_demand_type):
         requested_change = visibility is not None and visibility != "staff_only"
         if requested_change and role not in ROLES_ALLOWED_VISIBILITY_CHANGE:
             return None, 403
@@ -143,19 +148,29 @@ def review_item(
         item.valid_until = now + dt.timedelta(days=VALID_UNTIL_DAYS)
         session.commit()
 
-        # S2-TAX 写 tag_link（仅在 approve 事务内）：未改字段 source=ai（保留原置信度），修改字段 source=human
-        evidence = reason or "reviewer approved"
+        # S2-TAX 写 tag_link（仅在 approve 之后）：未改字段 source=ai（AI 置信度+抽取依据片段），
+        # 修改字段 source=human（置信度 1.0，依据=审核意见）
+        meta_conf = item.ai_extract.get("_confidences") or {}
+        meta_evidence = item.ai_extract.get("_evidence_spans") or {}
         for key in item.ai_extract:
             if key.startswith("_"):
-                continue  # 元数据键（如 _confidence）不是抽取字段
-            source = "human" if key in diff["changed_fields"] else "ai"
-            confidence = 1.0 if source == "human" else float(item.ai_extract.get("_confidence", 0.8))
+                continue  # 元数据键不是抽取字段
             value = final_fields.get(key)
             if value is None:
-                continue
+                continue  # 删除型修改：字段被删除，无值可写 tag_link（diff 已记录）
+            if source_is_human := key in diff["changed_fields"]:
+                confidence, evidence_span = 1.0, (reason or "reviewer edit")
+            else:
+                if key not in meta_conf or key not in meta_evidence:
+                    raise ValueError(
+                        f"ai_extract field {key!r} lacks _confidences/_evidence_spans metadata"
+                    )
+                confidence = float(meta_conf[key])
+                evidence_span = str(meta_evidence[key])
             stubs.s2_tax_write_tag_link(
-                item.id, key, str(value), source=source,
-                confidence=confidence, evidence_span=evidence, review_status="confirmed",
+                item.id, key, str(value),
+                source="human" if source_is_human else "ai",
+                confidence=confidence, evidence_span=evidence_span, review_status="confirmed",
             )
         # 回写复核队列（桩）
         stubs.queue_writeback(item.id, queue_status_for("approve", diff["modified_ratio"]), diff)

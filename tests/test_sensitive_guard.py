@@ -67,3 +67,19 @@ def test_non_sensitive_type_allows_normal_visibility(client, session):
     )
     assert r.status_code == 200
     assert r.json()["visibility"] == "all_members"
+
+
+def test_sensitive_bypass_via_field_edit_blocked(client, session):
+    """审查修复回归：非敏感旧类型 + fields 改成敏感类型 + all_members → 按最终类型拦截。"""
+    item = make_item(session, demand_type="采购")  # 旧类型非敏感
+    fields = dict(item.ai_extract)
+    fields["demand_type"] = "融资"  # 改成敏感类型
+    r = client.post(
+        f"/api/sd/items/{item.id}/review", headers=HEADERS_MEMBER,
+        json={"action": "approve", "fields": fields, "visibility": "all_members"},
+    )
+    assert r.status_code == 403, "final demand_type is sensitive -> guard applies"
+    session.expire_all()
+    session.refresh(item)
+    assert item.status == "pending_review"
+    assert item.visibility == "staff_only"

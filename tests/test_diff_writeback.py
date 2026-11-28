@@ -88,3 +88,20 @@ def test_ai_extract_diff_persists_in_audit_snapshot(client, session):
     diff = r.json()["diff"]
     assert diff["changed_fields"] == ["location"]
     assert diff["modified_ratio"] == 0.25
+
+
+def test_deleted_field_counts_as_modification(client, session):
+    """审查修复回归：审核人删除 AI 字段 → 计入 modified_count/changed_fields。"""
+    item = make_item(session)
+    fields = {k: v for k, v in item.ai_extract.items()
+              if k not in ("quantity",) and not k.startswith("_")}
+    fields["_confidences"] = item.ai_extract["_confidences"]
+    fields["_evidence_spans"] = item.ai_extract["_evidence_spans"]
+    r = client.post(
+        f"/api/sd/items/{item.id}/review",
+        json={"action": "approve", "fields": fields},
+    )
+    assert r.status_code == 200
+    diff = r.json()["diff"]
+    assert diff["changed_fields"] == ["quantity"]
+    assert diff["modified_ratio"] == 0.25

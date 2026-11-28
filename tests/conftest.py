@@ -12,7 +12,6 @@ from sqlalchemy import create_engine, text
 REPO_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO_ROOT / "src"))
 
-os.environ.setdefault("SD_REVIEW_TOKEN_SECRET", "test-secret-fabricated-not-a-real-key")
 TEST_DB = "sd_review_test"
 
 
@@ -114,7 +113,13 @@ def make_item(session, *, demand_type="采购", title="示例供需条目", sens
             "demand_type": demand_type,
             "quantity": "10 间",
             "location": "示例空间一号站 3 层",
-            "_confidence": 0.82,
+            "_confidences": {"title": 0.95, "demand_type": 0.99, "quantity": 0.82, "location": 0.9},
+            "_evidence_spans": {
+                "title": "需求标题：示例供需条目",
+                "demand_type": "需求类型：采购",
+                "quantity": "数量：10 间",
+                "location": "地点：示例空间一号站 3 层",
+            },
         }
     now = dt.datetime.now(dt.timezone.utc)
     item = SdItem(

@@ -23,12 +23,11 @@ class ReviewRequest(BaseModel):
 
     @model_validator(mode="after")
     def _action_rules(self) -> "ReviewRequest":
-        if self.action == "reject":
-            # 订单原文：「reject 必填原因」——缺失或纯空白视为未填
+        if self.action in ("reject", "request_changes"):
+            # reject 必填原因；request_changes 退回并附修改意见——缺失或纯空白视为未填
             if self.reason is None or not self.reason.strip():
-                raise ValueError("reject requires a non-blank reason")
-        if self.action == "approve" and self.fields is None:
-            raise ValueError("approve requires the reviewed fields")
+                raise ValueError(f"{self.action} requires a non-blank reason")
+        # approve 的 fields 可选：None = 零修改直接采纳（diff ratio 0）
         return self
 
     def validate_dictionary_values(self) -> None:

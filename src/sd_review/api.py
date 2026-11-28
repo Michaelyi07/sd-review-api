@@ -13,10 +13,12 @@ from .schemas import ReviewRequest
 from .service import review_item
 
 
-class ActorHeaders:
-    def __init__(self, x_actor_id: str = "actor-demo-0001", x_actor_role: str = "member_manager"):
-        self.actor_id = x_actor_id
-        self.role = x_actor_role
+STAFF_ROLES = ("ops_director", "member_manager")
+
+
+def _principal(x_actor_id: str, x_actor_role: str) -> dict:
+    """S2-IAM 桩：身份解析（对接点见 README）。member=会员；staff=内部员工。"""
+    return {"actor_id": x_actor_id, "role": x_actor_role, "is_staff": x_actor_role in STAFF_ROLES}
 
 
 def build_app():
@@ -40,10 +42,9 @@ def build_app():
         session = session_factory()
         try:
             rows = session.query(SdItem).filter(
-                SdItem.status == "pending_review", SdItem.deleted_at.is_(None)
+                SdItem.status == "pending_review", SdItem.deleted_at.is_(None),
+                SdItem.site_id == (site_id or config.DEFAULT_SITE_ID),
             ).order_by(SdItem.submitted_at.asc()).all()
-            if site_id:
-                rows = [r for r in rows if r.site_id == site_id]
             return {
                 "items": [
                     {
@@ -94,13 +95,19 @@ def build_app():
             session.close()
 
     @app.get("/api/sd/items/{item_id}")
-    def public_item(item_id: str):
-        """对外条目视图：仅 published；AI 抽取结果在复核通过前不得对外展示（不返回 ai_extract）。"""
+    def public_item(item_id: str,
+                    x_actor_id: str = Header(default="guest"),
+                    x_actor_role: str = Header(default="member")):
+        """对外条目视图：仅 published 且通过可见范围过滤（staff_only 需内部角色）；
+        AI 抽取结果在复核通过前不得对外展示（不返回 ai_extract）。"""
         session = session_factory()
         try:
+            principal = _principal(x_actor_id, x_actor_role)
             item = session.get(SdItem, __import__("uuid").UUID(item_id))
             if item is None or item.deleted_at is not None or item.status != "published":
                 raise HTTPException(status_code=404, detail="item not found")
+            if item.visibility == "staff_only" and not principal["is_staff"]:
+                raise HTTPException(status_code=403, detail="staff_only visibility")
             return {
                 "id": str(item.id),
                 "title": item.title,

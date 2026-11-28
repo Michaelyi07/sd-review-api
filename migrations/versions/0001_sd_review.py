@@ -1,4 +1,4 @@
-"""track_event-free: sd_item, audit_log
+"""sd_item, audit_log
 
 Revision ID: 0001_sd_review
 Revises:
@@ -54,6 +54,7 @@ def upgrade() -> None:
         sa.Column("before_status", sa.String(32), nullable=False),
         sa.Column("after_status", sa.String(32), nullable=False),
         sa.Column("reason_digest", sa.Text, nullable=False, server_default=""),
+        sa.Column("reason_text", sa.Text, nullable=False, server_default=""),
         sa.Column("diff_snapshot", JSONB, nullable=False, server_default=sa.text("'{}'::jsonb")),
         *BUSINESS_COLUMNS,
     )
