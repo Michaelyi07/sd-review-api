@@ -1,0 +1,19 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: sdreview
+      POSTGRES_PASSWORD: sdreview
+      POSTGRES_DB: sd_review
+    ports:
+      - "5432:5432"
+    volumes:
+      - sd_review_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U sdreview -d sd_review"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  sd_review_pgdata:

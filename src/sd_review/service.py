@@ -33,9 +33,8 @@ def is_sensitive(demand_type: str) -> bool:
 
 
 def compute_diff(ai_extract: dict, final_fields: dict) -> dict:
-    """AI 抽取结果 vs 最终字段差异：修改字段数、修改比例（2 位小数）、修改字段清单（按 AI 抽取键的工单顺序）。
-    `_` 前缀键（如 _confidence）是元数据，不参与 diff。"""
-    real_keys = [k for k in ai_extract if not k.startswith("_")]
+    """AI 抽取结果 vs 最终字段差异：修改字段数、修改比例（2 位小数）、修改字段清单（按 AI 抽取键的工单顺序）。"""
+    real_keys = list(ai_extract.keys())
     changed = [
         k for k in real_keys
         if k not in final_fields or final_fields[k] != ai_extract[k]
@@ -142,13 +141,14 @@ def review_item(
     if action == "approve":
         diff = compute_diff(item.ai_extract, final_fields)
         # 元数据完整性校验先于任何状态变更（防「已发布却 422」）
-        meta_conf = item.ai_extract.get("_confidences") or {}
-        meta_evidence = item.ai_extract.get("_evidence_spans") or {}
+        meta = item.ai_meta or {}
+        meta_conf = meta.get("confidences") or {}
+        meta_evidence = meta.get("evidence_spans") or {}
         for key in item.ai_extract:
-            if key.startswith("_") or final_fields.get(key) is None:
+            if final_fields.get(key) is None:
                 continue
             if key not in meta_conf or key not in meta_evidence:
-                raise ValueError(f"ai_extract field {key!r} lacks _confidences/_evidence_spans metadata")
+                raise ValueError(f"ai_extract field {key!r} lacks ai_meta confidences/evidence_spans")
         item.final_fields = final_fields
         item.status = "published"
         item.visibility = target_visibility
@@ -159,8 +159,6 @@ def review_item(
         # S2-TAX 写 tag_link（仅在 approve 之后）：未改字段 source=ai（AI 置信度+抽取依据片段），
         # 修改字段 source=human（置信度 1.0，依据=审核意见）
         for key in item.ai_extract:
-            if key.startswith("_"):
-                continue  # 元数据键不是抽取字段
             value = final_fields.get(key)
             if value is None:
                 continue  # 删除型修改：字段被删除，无值可写 tag_link（diff 已记录）

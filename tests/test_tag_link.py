@@ -24,13 +24,13 @@ def test_approve_writes_taglink_with_source_and_confidence(client, session):
     assert r.status_code == 200
     from sd_review import stubs
 
-    real_fields = [k for k in item.ai_extract if not k.startswith("_")]
+    real_fields = list(item.ai_extract.keys())
     assert len(stubs.TAG_LINK_RECORDS) == len(real_fields)
-    meta = item.ai_extract["_evidence_spans"]
+    meta = item.ai_meta["evidence_spans"]
     for rec in stubs.TAG_LINK_RECORDS:
         assert rec["source"] == "ai"  # untouched fields keep AI source
         assert rec["review_status"] == "confirmed"
-        assert rec["confidence"] == item.ai_extract["_confidences"][rec["field"]]  # AI 置信度，非捏造
+        assert rec["confidence"] == item.ai_meta["confidences"][rec["field"]]  # AI 置信度，非捏造
         assert rec["evidence_span"] == meta[rec["field"]]  # 依据片段来自 AI 抽取元数据
 
 

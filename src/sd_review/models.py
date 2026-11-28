@@ -36,6 +36,7 @@ class SdItem(TimestampMixin, OrgSiteMixin, Base):
     status: Mapped[str] = mapped_column(String(32), nullable=False, default="draft")
     visibility: Mapped[str] = mapped_column(String(32), nullable=False, default="staff_only")
     ai_extract: Mapped[dict] = mapped_column(JSONB, nullable=False, default=dict)
+    ai_meta: Mapped[dict] = mapped_column(JSONB, nullable=False, default=dict)
     final_fields: Mapped[dict] = mapped_column(JSONB, nullable=True)
     candidate_duplicates: Mapped[list] = mapped_column(JSONB, nullable=False, default=list)
     submitted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)

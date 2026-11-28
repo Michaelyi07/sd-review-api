@@ -22,6 +22,10 @@ database, drops/recreates the public schema and executes `alembic upgrade head`
 in-process — the migration file is the only schema source (no `create_all`, no
 SQLite anywhere).
 
+Critic round-1 fixes (commit set after da6fb87): extraction metadata moved out
+of ai_extract into a dedicated ai_meta JSONB column (migration 0002, no magic
+keys inside data); docker-compose.yml added for offline PostgreSQL 16 runs.
+
 Independent-review fixes (round 1, all landed in commit da6fb87):
 requirements.txt added; sensitive guard now evaluates the FINAL demand_type
 (bypass via field edit blocked, regression test added); tag_link confidence and

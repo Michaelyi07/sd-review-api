@@ -85,5 +85,20 @@ tag_link write semantics: tag_link records are written only on `approve`, after
 the item row has been committed (stub store; the real S2-TAX call replaces it
 at the same point).
 
+## Offline / containerized run
+
+```bash
+docker compose up -d db          # PostgreSQL 16 (postgres:16-alpine) on :5432
+export SD_REVIEW_DATABASE_URL="postgresql+psycopg2://sdreview:sdreview@<db-host>:5432/sd_review"
+alembic upgrade head
+uvicorn sd_review.api:build_app --factory --host 0.0.0.0 --port 8000
+```
+
+AI-extraction metadata contract: per-item `ai_meta` JSONB (separate column, not
+mixed into the data keys) carries `confidences: {field: float}` and
+`evidence_spans: {field: "source text excerpt"}` — the tag_link writer reads
+these; approving an item whose AI fields lack the metadata fails with 422
+before any state change (never fabricated defaults).
+
 Fictional data only (示例供需条目, actor-demo-0001, pub-demo-0001); no client
 name; no real personal or enterprise information; env-only configuration.

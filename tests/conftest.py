@@ -113,13 +113,6 @@ def make_item(session, *, demand_type="采购", title="示例供需条目", sens
             "demand_type": demand_type,
             "quantity": "10 间",
             "location": "示例空间一号站 3 层",
-            "_confidences": {"title": 0.95, "demand_type": 0.99, "quantity": 0.82, "location": 0.9},
-            "_evidence_spans": {
-                "title": "需求标题：示例供需条目",
-                "demand_type": "需求类型：采购",
-                "quantity": "数量：10 间",
-                "location": "地点：示例空间一号站 3 层",
-            },
         }
     now = dt.datetime.now(dt.timezone.utc)
     item = SdItem(
@@ -129,6 +122,15 @@ def make_item(session, *, demand_type="采购", title="示例供需条目", sens
         status=status,
         visibility=visibility,
         ai_extract=ai_extract,
+        ai_meta={
+            "confidences": {"title": 0.95, "demand_type": 0.99, "quantity": 0.82, "location": 0.9},
+            "evidence_spans": {
+                "title": "需求标题：示例供需条目",
+                "demand_type": "需求类型：采购",
+                "quantity": "数量：10 间",
+                "location": "地点：示例空间一号站 3 层",
+            },
+        },
         candidate_duplicates=[{"item_ref": "sd-demo-0099", "similarity": 0.87}] if sensitive else [],
         submitted_at=now,
         review_deadline=now + dt.timedelta(hours=48),
